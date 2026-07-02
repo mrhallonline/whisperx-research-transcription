@@ -1,115 +1,244 @@
-# WhisperX Transcription + Diarization Audio Processing for Researchers
-This repository contains a Jupyter notebook for qualitative researchers to transcribe, diarize speakers, and convert audio or video files into various text formats (csv, txt, json, & vtt). The notebook uses advanced transcription and diarization capabilities provided by Whisper and WhisperX, as well as [pyannote speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1) and [segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) libraries from Hugging Face*.  
+# WhisperX Transcription + Diarization for Researchers
 
-*A free [Hugging Face](https://huggingface.co/docs/hub/en/security-tokens) token is required specifically for the diarization aspects. The code will not work without it.
- 
- The code is derived and built from the following [Medium article](https://towardsdatascience.com/unlock-the-power-of-audio-data-advanced-transcription-and-diarization-with-whisper-whisperx-and-ed9424307281)
+This repository helps qualitative researchers transcribe, diarize, and export audio or video files into research-friendly formats.
 
-1. I wanted the ability to do batch transcriptions of audio files found in multiple subdirectories. 
-2. I wanted to take advantage of WhisperX's word level time stamping. 
-3. Utilize pyannote's speaker diarization capabilities. 
-4. Generate csv, txt, json, and vtt files for each audio file transcribe. 
-5. Ability to anonymize specific names and places during transcription. 
+It includes two notebooks:
 
-### Example CSV output 
+- [`1_whisperXTranscription4Researchers.ipynb`](1_whisperXTranscription4Researchers.ipynb) for general-language transcription with WhisperX
+- [`2_ChineseTranscription4Researchers.ipynb`](2_ChineseTranscription4Researchers.ipynb) for Chinese audio with specialized ASR models and optional English translation
+
+Both notebooks use an in-notebook control panel built with `ipywidgets`, so you do not need to edit Python code or rely on popup dialogs.
+
+## What You Get
+
+For each input file, the pipeline can produce:
+
+- Sentence-level CSV with timestamps and speaker labels
+- Plain text transcript
+- JSON segment data
+- WebVTT and SRT subtitle files
+- Word-ready DOCX transcript
+- Optional merged speaker-turn outputs
+- A `run_manifest.json` file documenting settings and results
+
+The Chinese notebook can also produce bilingual outputs with both `text_zh` and `text_en`.
+
 ![csv output example](image.png)
 
-## What This Code Does
+## Before You Start
 
-1. **Device and Configuration Setup**: Sets up the device (GPU or CPU) and other configuration variables like batch size, compute type, and model type.
-2. **Library Imports**: Imports necessary libraries including PyTorch, WhisperX, and others for handling audio files, text processing, and file I/O.
-3. **Path and File Type Setup**: Defines paths to your audio files and output directories and specifies the types of audio files to process.
-4. **Pseudonym Loading**: Loads a CSV file containing pseudonyms for anonymizing transcripts.
-5. **Audio Processing Functions**: Includes functions to find audio files, get file modification dates, anonymize text, convert segments to different formats, and process each audio file.
-6. **Main Function Execution**: Finds all audio files in the specified directory, processes them, and saves the transcripts in multiple formats (CSV, TXT, JSON, VTT).
+You will need:
 
-## How to Use This Repo
+1. Git
+2. Anaconda or Miniconda
+3. `ffmpeg` on your PATH
+4. A free Hugging Face account and token
+5. Acceptance of the pyannote model terms on Hugging Face
 
-WhisperX documentation found here: https://github.com/m-bain/whisperX
+Create a `.env` file in the project root:
 
-### A. Install General Software
-================================================
-1. Install Git
-2. Install FFMPEG and add to PATH
-3. Install Anaconda 
+```sh
+HF_TOKEN="your-huggingface-token"
+```
 
-### B. Set Up Conda Environment
-================================================   
-1. Create Conda environment
+You must accept the terms for the pyannote diarization models before diarization will work.
+
+## Install the Environment
+
+### Option A: Conda environment file
+
+```sh
+conda env create -f environment.yml
+conda activate whisperxtranscription-env
+```
+
+### Option B: Manual setup
+
 ```sh
 conda create -n whisperxtranscription-env python=3.10
 conda activate whisperxtranscription-env
 ```
 
-2. Install PyTorch https://pytorch.org/get-started/locally/ 
+Install PyTorch for your platform from [pytorch.org](https://pytorch.org/get-started/locally/).
+
+Examples:
+
 ```sh
-pip install numpy==1.26.3 torch==2.3.0 torchvision==0.18.0 torchaudio==2.3.0 --index-url https://download.pytorch.org/whl/cu121
+# NVIDIA GPU (CUDA 12.x)
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# Apple Silicon
+pip install torch torchvision torchaudio
 ```
 
-3. Install WhisperX repository and additional packages
+Then install the project dependencies:
+
 ```sh
-pip install whisperx==3.2.0
-
-pip install speechbrain ipykernel ipywidgets charset-normalizer pandas nltk plotly matplotlib webvtt-py pypi-json srt python-dotenv tqdm
-
-
-```
-4. Make sure to choose this kernel in the Jupyter notebook
-https://code.visualstudio.com/docs/datascience/jupyter-kernel-management 
-
-6. There is an .env file at the same level as this notebook file paste your Hugging Face Token between the " " and save the file. 
-```sh
-HF_TOKEN="REPLACEWITHHUGGINGFACETOKENHERE"
-```
-### C. To Set Up NVIDIA GPU
-=================================================
-1. Install Visual Studio Community https://visualstudio.microsoft.com/downloads/
-2. Install NVIDIA CUDA Toolkit 12.1 https://developer.nvidia.com/cuda-12-1-0-download-archive 
-
-#### Check PyTorch and CUDA installation
-```sh
-import torch
-print(torch.__version__)
-print(torch.cuda.is_available())
-print(torch.cuda.get_device_name(0))
+pip install whisperx speechbrain ipykernel ipywidgets ipyfilechooser \
+  charset-normalizer pandas nltk plotly matplotlib webvtt-py pypi-json srt \
+  python-dotenv tqdm python-docx
 ```
 
-### D. Setup and Run Jupyter Notebook
-=================================================
-#### Prepare Pseudonyms CSV
-Pseudonyms CSV: Ensure you have a CSV file named pseudonyms.csv in the data directory. This file should contain columns name and pseudonym for anonymizing the transcripts. This isn't a requirement, you will be asked through a popup if you are using one.
+For the Chinese notebook, also install:
 
-#### 1.0 Execute the set-up code
-The main function finds all audio files of the types specified in the folder choice that will occur when you run the subsequent code snippet, processes them, and saves the transcripts. To run the code, simply execute the script.
-
-##### Audio File Types
-Update the file type(s) of your audio files:
 ```sh
-file_type1 = '.wav'
-file_type2 = '.mp3'
-file_type3 = '.ogg'
+pip install funasr modelscope transformers sentencepiece opencc-python-reimplemented
 ```
 
-#### 2.0 Execute the Run code 
+Register the kernel if needed:
 
-Just push run here. You shouldn't need to change anything here unless you want to output less or more file types. These are mostly functions which are then called at the end of the cell.
-
-1. You should get a popup asking to choose the folder where the files are found (It will also search subfolders).
-![alt text](image-1.png)
-2. You should then get a popup asking for where the transcription files should be placed (It will replicate the folder structure in which they were found)
-![alt text](image-2.png)
-3. You will also see a popup asking if you want to anonymize with a pseudonyms.csv file, and if so where it is located.
-![alt text](image-3.png)
-4. You should then see an output similar to the following (just ignore the warnings):
 ```sh
-Model was trained with pyannote.audio 0.0.1, yours is 3.1.1. Bad things might happen unless you revert pyannote.audio to 0.x.
-Model was trained with torch 1.10.0+cu102, yours is 2.3.0+cu121. Bad things might happen unless you revert torch to 1.x.
+python -m ipykernel install --user --name whisperxtranscription-env
 ```
-5. When complete you will see where each were written and the folders where they were written to.
 
-### Check the Outputs
-Output Files:
-The transcripts will be saved in the specified output directory in multiple formats: CSV, TXT, JSON, and VTT
+## Platform Notes
 
-## Conclusion
-This code is designed to make it easy to process and transcribe large batches of audio or video files while ensuring anonymity through pseudonymization. Happy transcribing!# WhisperXTranscription4Researchers
+### Windows / NVIDIA GPU
+
+- Install the NVIDIA CUDA toolkit matching your PyTorch build if needed
+- The notebook auto-detects CUDA and uses `float16` when available
+
+### macOS / Apple Silicon
+
+- WhisperX does not currently run on Apple MPS
+- The notebook automatically falls back to CPU with `int8`
+- Expect slower processing than on an NVIDIA GPU
+
+## Notebook 1: General WhisperX Transcription
+
+Open [`1_whisperXTranscription4Researchers.ipynb`](1_whisperXTranscription4Researchers.ipynb) and run the cells in order.
+
+### Workflow
+
+1. Run the setup cells
+2. Use the control panel to choose:
+   - Input folder containing audio/video files
+   - Output folder for transcripts
+   - Optional pseudonyms CSV
+   - Model, language, task, output formats, and speaker count hints
+3. Click **Check my setup**
+4. Click **Run transcription**
+
+The notebook will:
+
+- Search subfolders recursively
+- Reuse loaded models across the batch
+- Skip files that already have outputs unless overwrite is enabled
+- Continue processing even if one file fails
+- Save a manifest describing the run
+
+### Pseudonyms CSV
+
+Optional CSV format:
+
+```csv
+name,pseudonym
+Jane Doe,Participant A
+Oak Clinic,Site 1
+```
+
+Replacement uses whole-word matching to avoid partial replacements such as `Ann` -> `Participant A` inside `Anniversary`.
+
+## Notebook 2: Chinese Transcription
+
+Open [`2_ChineseTranscription4Researchers.ipynb`](2_ChineseTranscription4Researchers.ipynb).
+
+### Recommended engines
+
+| Engine | Best for |
+| --- | --- |
+| FunASR Paraformer-large | Default choice; strong Mandarin accuracy and good speed |
+| FunASR SenseVoice-Small | Fastest processing |
+| Belle-whisper-large-v3-zh | WhisperX-style alignment when FunASR is not preferred |
+
+### Bilingual workflow
+
+When **Translate to English** is enabled, the notebook:
+
+1. Transcribes Chinese speech
+2. Diarizes speakers
+3. Translates each segment locally with `facebook/nllb-200-distilled-600M`
+4. Exports bilingual CSV/DOCX plus separate Chinese and English subtitle/text files
+
+You can also convert between simplified and traditional Chinese using the script toggle.
+
+### Advanced accuracy option
+
+For maximum Mandarin accuracy on a strong GPU, see [FireRedASR2](https://github.com/FireRedTeam/FireRedASR2S). It is documented in the Chinese notebook but not included in the default widget panel because it requires a heavier install.
+
+## Configuration
+
+Last-used settings are saved in [`config.ini`](config.ini) and restored when you reopen a notebook.
+
+Useful settings:
+
+- `model`, `language`, `task`
+- `batch_size`, `compute_type`
+- `min_speakers`, `max_speakers`
+- `merge_speaker_turns`, `overwrite_existing`
+- Chinese engine and translation model settings
+
+## Troubleshooting
+
+### `HF_TOKEN is missing`
+
+Create `.env` in the project root and add your token.
+
+### `ffmpeg was not found`
+
+Install ffmpeg and restart your terminal or IDE.
+
+- macOS: `brew install ffmpeg`
+- Windows: install ffmpeg and add it to PATH
+
+### Apple Silicon is slow
+
+This is expected when WhisperX falls back to CPU. Use a smaller model or run on an NVIDIA GPU if possible.
+
+### Diarization fails with a model access error
+
+Make sure your Hugging Face account has accepted the pyannote model terms and that your token has read access.
+
+### FunASR model download fails
+
+Install the Chinese extras:
+
+```sh
+pip install funasr modelscope
+```
+
+Then rerun **Check my setup**.
+
+### Popups no longer appear
+
+That is expected. Folder selection now happens inside the notebook using widgets, which works better in VS Code and JupyterLab.
+
+## Project Structure
+
+```text
+transcription/
+  config.py              # config.ini load/save helpers
+  device.py              # CUDA / Apple Silicon / CPU detection
+  exports.py             # CSV/TXT/JSON/VTT/SRT/DOCX writers
+  manifest.py            # run_manifest.json helpers
+  merge.py               # speaker-turn merging
+  pipeline_whisperx.py   # general WhisperX batch pipeline
+  pipeline_chinese.py    # Chinese ASR + translation pipeline
+  pseudonyms.py          # whole-word anonymization
+  setup_check.py         # environment validation
+  translation.py         # Chinese -> English translation
+  ui.py                  # ipywidgets control panels
+```
+
+## Credits
+
+Built for qualitative researchers who need batch transcription, speaker attribution, and exportable research artifacts.
+
+Derived from and inspired by:
+
+- [WhisperX](https://github.com/m-bain/whisperX)
+- [pyannote speaker diarization](https://huggingface.co/pyannote/speaker-diarization-3.1)
+- [FunASR](https://github.com/modelscope/FunASR)
+- [Towards Data Science WhisperX article](https://towardsdatascience.com/unlock-the-power-of-audio-data-advanced-transcription-and-diarization-with-whisper-whisperx-and-ed9424307281)
+
+Happy transcribing!

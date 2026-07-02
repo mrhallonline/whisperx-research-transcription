@@ -1,4 +1,4 @@
- name: whisperx-cuda121
+ name: whisperxtranscription-env
  channels:
    - pytorch
    - nvidia
@@ -66,6 +66,8 @@
        - ipykernel==6.30.0
        - ipython==8.37.0
        - ipywidgets==8.1.7
+      - ipyfilechooser==0.6.0
+      - python-docx==1.1.2
        - jedi==0.19.2
        - jinja2==3.1.6
        - joblib==1.5.1
@@ -158,6 +160,9 @@
        - urllib3==2.5.0
        - wcwidth==0.2.13
        - webvtt-py==0.5.1
-       - whisperx==3.2.0
-       - widgetsnbextension==4.0.14
-       - yarl==1.20.1
+      - whisperx==3.2.0
+      - widgetsnbextension==4.0.14
+      - yarl==1.20.1
+      - funasr==1.2.6
+      - modelscope==1.22.0
+      - opencc-python-reimplemented==0.1.7
